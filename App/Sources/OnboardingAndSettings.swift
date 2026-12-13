@@ -35,10 +35,7 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 96, height: 96)
-                .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-                .accessibilityHidden(true)
+            OnboardingHero()
             VStack(spacing: 6) {
                 Text("Welcome to NPCVoice").font(.largeTitle.weight(.semibold))
                 Text("Characters that react, talk and lip-sync — all on this Mac.")
@@ -57,7 +54,7 @@ struct OnboardingView: View {
             Button(action: done) {
                 Text("Get Started").frame(minWidth: 160)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
         }

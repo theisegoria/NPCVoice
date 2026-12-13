@@ -1,6 +1,7 @@
 // C exports for npc_sdk.h: Swift backends and speech behind the stable C ABI.
 import Foundation
 import NPCCore
+import NPCListen
 import NPCKit
 import NPCMLX
 import NPCSpeech
@@ -196,4 +197,75 @@ public func npcSpeechSubmit(_ speech: OpaquePointer?, _ text: UnsafePointer<CCha
 public func npcSpeechCancel(_ speech: OpaquePointer?, _ ticket: UInt64) -> Int32 {
     guard let speech else { return 0 }
     return Unmanaged<SpeechBox>.fromOpaque(UnsafeRawPointer(speech)).takeUnretainedValue().cancel(ticket) ? 1 : 0
+}
+
+// MARK: - Voice input
+
+private final class ListenerBox: @unchecked Sendable {
+    let listener: Listener
+    init(_ l: Listener) { listener = l }
+}
+
+private func listenerBox(_ p: OpaquePointer?) -> ListenerBox? {
+    p.map { Unmanaged<ListenerBox>.fromOpaque(UnsafeRawPointer($0)).takeUnretainedValue() }
+}
+
+@_cdecl("npc_listener_create")
+public func npcListenerCreate(_ configJSON: UnsafePointer<CChar>?, _ errorOut: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> OpaquePointer? {
+    errorOut?.pointee = nil
+    var config = ListenConfiguration()
+    if let json = string(configJSON), !json.isEmpty {
+        do { config = try JSONDecoder().decode(ListenConfiguration.self, from: Data(json.utf8)) }
+        catch { setError(errorOut, "config: \(error)"); return nil }
+    }
+    return OpaquePointer(Unmanaged.passRetained(ListenerBox(Listener(configuration: config))).toOpaque())
+}
+
+@_cdecl("npc_listener_release")
+public func npcListenerRelease(_ listener: OpaquePointer?) {
+    guard let listener, let box = listenerBox(listener) else { return }
+    box.listener.setEventHandler(nil)   // no callback after this returns
+    box.listener.cancel()
+    Unmanaged<ListenerBox>.fromOpaque(UnsafeRawPointer(listener)).release()
+}
+
+private struct ListenStatusInfo: Encodable { let status: String; let locale: String }
+
+@_cdecl("npc_listener_prepare")
+public func npcListenerPrepare(_ listener: OpaquePointer?) -> UnsafeMutablePointer<CChar>? {
+    guard let box = listenerBox(listener) else { return nil }
+    let l = box.listener
+    let status = (try? blocking { await l.prepare() }) ?? .unavailable
+    let json = (try? JSONEncoder().encode(ListenStatusInfo(status: status.rawValue, locale: l.configuration.locale))) ?? Data("{}".utf8)
+    return strdup(String(decoding: json, as: UTF8.self))
+}
+
+@_cdecl("npc_listener_set_callback")
+public func npcListenerSetCallback(_ listener: OpaquePointer?, _ onEvent: npc_listener_event_fn?, _ context: UnsafeMutableRawPointer?) {
+    guard let box = listenerBox(listener) else { return }
+    guard let onEvent else { box.listener.setEventHandler(nil); return }
+    nonisolated(unsafe) let ctx = context
+    box.listener.setEventHandler { event in event.json.withCString { onEvent($0, ctx) } }
+}
+
+@_cdecl("npc_listener_begin")
+public func npcListenerBegin(_ listener: OpaquePointer?) -> Int32 { listenerBox(listener)?.listener.begin() == true ? 1 : 0 }
+@_cdecl("npc_listener_end")
+public func npcListenerEnd(_ listener: OpaquePointer?) -> Int32 { listenerBox(listener)?.listener.end() == true ? 1 : 0 }
+@_cdecl("npc_listener_start")
+public func npcListenerStart(_ listener: OpaquePointer?) -> Int32 { listenerBox(listener)?.listener.start() == true ? 1 : 0 }
+@_cdecl("npc_listener_stop")
+public func npcListenerStop(_ listener: OpaquePointer?) -> Int32 { listenerBox(listener)?.listener.stop() == true ? 1 : 0 }
+
+@_cdecl("npc_listener_cancel")
+public func npcListenerCancel(_ listener: OpaquePointer?) -> Int32 {
+    guard let box = listenerBox(listener) else { return 0 }
+    box.listener.cancel()
+    return 1
+}
+
+@_cdecl("npc_listener_push_pcm")
+public func npcListenerPushPCM(_ listener: OpaquePointer?, _ samples: UnsafePointer<Float>?, _ count: Int, _ sampleRate: Double) -> Int32 {
+    guard let box = listenerBox(listener), let samples, count > 0 else { return 0 }
+    return box.listener.push(samples: Array(UnsafeBufferPointer(start: samples, count: count)), sampleRate: sampleRate) ? 1 : 0
 }

@@ -52,6 +52,8 @@ targets:
         LSApplicationCategoryType: public.app-category.developer-tools
         LSMinimumSystemVersion: "27.0"
         NSHumanReadableCopyright: "© 2026 Ben Haire"
+        NSMicrophoneUsageDescription: "NPCVoice uses the microphone only while you talk to a character in the Playground's Voice Chat. Audio is processed on this Mac and is never recorded or sent anywhere."
+        NSSpeechRecognitionUsageDescription: "NPCVoice turns what you say in Voice Chat into text on this Mac, so characters can reply to you. Nothing you say leaves your Mac."
         CFBundleDocumentTypes:
           - CFBundleTypeName: NPCVoice Project
             CFBundleTypeRole: Editor
@@ -86,6 +88,8 @@ targets:
         product: NPCSpeech
       - package: NPCVoicePackage
         product: NPCVoiceSDK
+      - package: NPCVoicePackage
+        product: NPCListen
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.npcvoice.NPCVoiceKit

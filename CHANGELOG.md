@@ -15,7 +15,21 @@ The version string appears in `Sources/NPCVoiceSDK/Exports.swift` (`npc_sdk_vers
 `project.yml` (`MARKETING_VERSION`, twice) and `cmake/NPCVoiceKitConfigVersion.cmake`. Keep them
 equal.
 
-## [0.1.0] — unreleased
+## Unreleased
+
+Source only; no binaries have been built or released from this state.
+
+- **Voice input (NPCListen).** On-device speech recognition through `SpeechAnalyzer`, in capture and
+  push modes, behind the C ABI (`npc_listener_*` in `npc_sdk.h`), with Swift (`NPCVoiceRuntime`) and
+  C++ (`npcvoice.hpp`) wrappers. Events follow `docs/schema/listen-event.schema.json`. The listener
+  never downloads speech assets: `npc_listener_prepare` reports when they are missing. The additions
+  do not change `NPC_CORE_ABI_VERSION`.
+- **App.** Liquid Glass interface with vector illustrations, streamed playback on one
+  `AVAudioEngine` graph, level meters and a voice-chat shell. The app declares microphone and speech
+  recognition usage.
+- `tools/launch_app.sh` always mutes the app's audio.
+
+## [0.1.0] — 2026-10-13
 
 First release: open source under Apache-2.0, for Apple-silicon Macs.
 

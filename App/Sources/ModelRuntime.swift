@@ -1,4 +1,4 @@
-import AVFoundation
+import Synchronization
 import NPCKit
 import NPCMLX
 import NPCSpeech
@@ -45,7 +45,6 @@ final class ModelRuntime {
 
     private var engines: [DialogueBackendChoice: DialogueEngine] = [:]
     private var synthesizer: SpeechSynthesizer?
-    private var player: AVAudioPlayer?
 
     /// Loads the selected backend (Qwen weights load once, ~1.7 GB, then stay resident).
     func prepare() async {
@@ -81,60 +80,80 @@ final class ModelRuntime {
         return e
     }
 
-    /// Synthesizes and plays a line (only on an explicit user action or auto-speak).
-    func speak(_ line: DialogueLine, id: UUID) async {
-        do {
-            if synthesizer == nil {
-                speechStatus = .loading
-                guard let models = SpeechSynthesizer.defaultModelsDirectory() else { throw SpeechError.missingModel("speech models") }
-                synthesizer = try await Task.detached { let s = try SpeechSynthesizer(models: models); try s.warmUp(); return s }.value
-                speechStatus = .ready
-            }
-            let synth = synthesizer!
-            let voice = line.voice, text = line.text
-            speaking = id
-            let spoken = try await Task.detached(priority: .userInitiated) { try synth.speak(text, voice: voice) }.value
-            player = try AVAudioPlayer(data: WAV.data(spoken.pcm, sampleRate: spoken.sampleRate))
-            player?.play()
-            try? await Task.sleep(for: .seconds(spoken.duration))
-            if speaking == id { speaking = nil }
-        } catch {
-            speechStatus = .unavailable("\(error)")
-            speaking = nil
-        }
-    }
-
-    func stopSpeaking() { player?.stop(); speaking = nil; speakingKey = nil }
+    /// Speech playback graph shared by every screen (and, later, voice-chat input).
+    let audio = SpeechAudioEngine()
+    @ObservationIgnored private var streamCancel: StreamCancel?
 
     private(set) var speakingKey: String?
     private var english: EnglishG2P?
 
-    /// Speaks arbitrary text (pronunciation previews); user-initiated only.
-    func speakText(_ text: String, voice: String, overrides: [String: String], id: String) async {
+    private func loadSynthesizer() async throws -> SpeechSynthesizer {
+        if let synthesizer { return synthesizer }
+        speechStatus = .loading
+        guard let models = SpeechSynthesizer.defaultModelsDirectory() else { throw SpeechError.missingModel("speech models") }
+        let s = try await Task.detached { let s = try SpeechSynthesizer(models: models); try s.warmUp(); return s }.value
+        synthesizer = s
+        speechStatus = .ready
+        return s
+    }
+
+    /// Synthesizes and plays a line, streamed sentence by sentence so audio starts after the
+    /// first sentence (only on an explicit user action or auto-speak).
+    func speak(_ line: DialogueLine, id: UUID) async {
+        speaking = id
+        speakingKey = nil
+        await stream(line.text, voice: line.voice, speed: 1, overrides: [:]) { [weak self] in
+            if self?.speaking == id { self?.speaking = nil }
+        }
+    }
+
+    func stopSpeaking() {
+        streamCancel?.cancel(); streamCancel = nil
+        audio.stop()
+        speaking = nil; speakingKey = nil
+    }
+
+    /// Speaks arbitrary text (pronunciation previews, Voice Lab streamed preview); user-initiated only.
+    func speakText(_ text: String, voice: String, overrides: [String: String], id: String, speed: Double = 1) async {
+        speaking = nil
+        speakingKey = id
+        await stream(text, voice: voice, speed: speed, overrides: overrides) { [weak self] in
+            if self?.speakingKey == id { self?.speakingKey = nil }
+        }
+    }
+
+    /// Streams synthesis into the audio engine: chunks are scheduled as they are produced; a
+    /// new call or `stopSpeaking()` cancels synthesis and flushes scheduled audio.
+    private func stream(_ text: String, voice: String, speed: Double, overrides: [String: String],
+                        onFinish: @escaping @MainActor () -> Void) async {
+        streamCancel?.cancel()
+        let cancel = StreamCancel()
+        streamCancel = cancel
+        let token = audio.begin(onFinish: onFinish)
         do {
-            if synthesizer == nil {
-                guard let models = SpeechSynthesizer.defaultModelsDirectory() else { throw SpeechError.missingModel("speech models") }
-                synthesizer = try await Task.detached { let s = try SpeechSynthesizer(models: models); try s.warmUp(); return s }.value
+            let synth = try await loadSynthesizer()
+            let (chunks, continuation) = AsyncStream<SpokenChunk>.makeStream()
+            let producer = Task.detached(priority: .userInitiated) {
+                defer { continuation.finish() }
+                try synth.stream(text, voice: voice, speed: speed, pronunciations: overrides,
+                                 isCancelled: { cancel.isCancelled }) { continuation.yield($0) }
             }
-            let synth = synthesizer!
-            speakingKey = id
-            let spoken = try await Task.detached(priority: .userInitiated) { try synth.speak(text, voice: voice, pronunciations: overrides) }.value
-            player = try AVAudioPlayer(data: WAV.data(spoken.pcm, sampleRate: spoken.sampleRate))
-            player?.play()
-            try? await Task.sleep(for: .seconds(spoken.duration))
-            if speakingKey == id { speakingKey = nil }
+            for await chunk in chunks {
+                if cancel.isCancelled { break }
+                audio.schedule(chunk, generation: token)
+            }
+            try await producer.value
+            if !cancel.isCancelled { audio.finishScheduling(generation: token) }
         } catch {
-            speakingKey = nil
+            speechStatus = .unavailable("\(error)")
+            audio.finishScheduling(generation: token)
+            onFinish()
         }
     }
 
     /// Synthesizes without playing (Voice Lab); returns the line and the wall-clock time taken.
     func synthesize(_ text: String, voice: String, speed: Double, overrides: [String: String]) async throws -> VoiceLabResult {
-        if synthesizer == nil {
-            guard let models = SpeechSynthesizer.defaultModelsDirectory() else { throw SpeechError.missingModel("speech models") }
-            synthesizer = try await Task.detached { let s = try SpeechSynthesizer(models: models); try s.warmUp(); return s }.value
-        }
-        let synth = synthesizer!
+        let synth = try await loadSynthesizer()
         return try await Task.detached(priority: .userInitiated) {
             let start = ContinuousClock.now
             let line = try synth.speak(text, voice: voice, speed: speed, pronunciations: overrides)
@@ -144,10 +163,12 @@ final class ModelRuntime {
         }.value
     }
 
-    /// Plays a synthesized line (user action).
-    func play(_ line: SpokenLine) {
-        player = try? AVAudioPlayer(data: WAV.data(line.pcm, sampleRate: line.sampleRate))
-        player?.play()
+    /// Plays a synthesized line through the engine (user action).
+    func play(_ line: SpokenLine, key: String = "voicelab") {
+        streamCancel?.cancel(); streamCancel = nil
+        speaking = nil
+        speakingKey = key
+        audio.play(line) { [weak self] in if self?.speakingKey == key { self?.speakingKey = nil } }
     }
 
     /// Words in `text` that the English lexicon doesn't know, with speech's current guess.
@@ -167,6 +188,13 @@ final class ModelRuntime {
             }.value
         } catch { return [] }
     }
+}
+
+/// Thread-safe cancellation flag polled by the synthesizer between sentences.
+final class StreamCancel: Sendable {
+    private let flag = Mutex(false)
+    var isCancelled: Bool { flag.withLock { $0 } }
+    func cancel() { flag.withLock { $0 = true } }
 }
 
 /// Toolbar control: which model, and whether it's ready.

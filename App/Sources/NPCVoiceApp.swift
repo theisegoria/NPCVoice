@@ -102,7 +102,7 @@ enum WindowSnapshot {
         }
     }
 
-    private static func descendants(of view: NSView) -> [NSView] {
+    @MainActor private static func descendants(of view: NSView) -> [NSView] {
         view.subviews + view.subviews.flatMap(descendants(of:))
     }
 }

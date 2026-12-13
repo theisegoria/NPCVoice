@@ -343,6 +343,75 @@ private:
     std::unique_ptr<npc_speech, Release> s_;
 };
 
+// ---------------------------------------------------------------- voice input
+
+// On-device speech recognition (Apple Speech). Calls return at once; events arrive as JSON
+// (docs/schema/listen-event.schema.json) on the listener's worker thread.
+//
+//   auto ears = npcvoice::Listener::create(R"({"locale":"en-US","mode":"pushToTalk"})", &error);
+//   if (ears.prepare().find("\"status\":\"ready\"") == std::string::npos) { /* offer the asset download */ }
+//   ears.onEvent([](std::string_view event) { /* copy and hand to the game thread */ });
+//   ears.begin(); ears.push(samples, count, 48000); ears.end();
+class Listener {
+public:
+    // event_json is valid only during the call.
+    using EventHandler = std::function<void(std::string_view eventJson)>;
+
+    Listener() = default;
+    Listener(Listener&&) = default;
+    Listener& operator=(Listener&& other) noexcept {
+        if (this != &other) {
+            l_.reset();   // release first: no callback may reach the handler being replaced
+            handler_ = std::move(other.handler_);
+            l_ = std::move(other.l_);
+        }
+        return *this;
+    }
+    // configJson: see npc_listener_create (empty for the defaults: en-US, push-to-talk, push source).
+    static Listener create(const std::string& configJson = "", std::string* error = nullptr) {
+        char* err = nullptr;
+        Listener l(npc_listener_create(detail::cstr(configJson), &err));
+        if (!l) detail::report(err, error);
+        return l;
+    }
+    explicit operator bool() const { return l_ != nullptr; }
+    npc_listener* get() const { return l_.get(); }
+
+    // Blocking: {"status":"ready"|"assetsMissing"|"downloading"|"unsupportedLocale"|"unavailable","locale":...}.
+    // Never downloads assets.
+    std::string prepare() const { return l_ ? detail::take(npc_listener_prepare(l_.get())) : std::string(); }
+
+    // Replaces the handler; an empty handler removes it.
+    void onEvent(EventHandler handler) {
+        if (!l_) return;
+        if (!handler) { npc_listener_set_callback(l_.get(), nullptr, nullptr); handler_.reset(); return; }
+        auto next = std::make_unique<EventHandler>(std::move(handler));
+        npc_listener_set_callback(l_.get(), &Listener::thunk, next.get());   // the old handler is no longer called
+        handler_ = std::move(next);
+    }
+
+    bool begin() const { return l_ && npc_listener_begin(l_.get()) != 0; }    // push-to-talk
+    bool end() const { return l_ && npc_listener_end(l_.get()) != 0; }
+    bool start() const { return l_ && npc_listener_start(l_.get()) != 0; }    // open mic
+    bool stop() const { return l_ && npc_listener_stop(l_.get()) != 0; }
+    bool cancel() const { return l_ && npc_listener_cancel(l_.get()) != 0; }
+    // Mono float PCM at any rate ("source":"push").
+    bool push(const float* samples, size_t count, double sampleRate) const {
+        return l_ && npc_listener_push_pcm(l_.get(), samples, count, sampleRate) != 0;
+    }
+
+private:
+    static void thunk(const char* json, void* ctx) {
+        auto* h = static_cast<EventHandler*>(ctx);
+        if (h && *h && json) (*h)(std::string_view(json));
+    }
+    struct Release { void operator()(npc_listener* l) const { npc_listener_release(l); } };
+    explicit Listener(npc_listener* l) : l_(l) {}
+    // Declared first so it is destroyed last: the listener is released (no more callbacks) before it.
+    std::unique_ptr<EventHandler> handler_;
+    std::unique_ptr<npc_listener, Release> l_;
+};
+
 // ---------------------------------------------------------------- session
 
 // Everything a game needs, opened together at load time (blocking; call off the game thread).

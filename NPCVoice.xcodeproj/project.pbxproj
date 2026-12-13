@@ -9,11 +9,16 @@
 /* Begin PBXBuildFile section */
 		1326F9769FE8C2AB5750BD06 /* NPCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0BB7F9C4AEB46D916F43764A /* NPCKit */; };
 		160CDC1FD3A0878BE6007641 /* NPCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 94345C80794AAAC0B2AD89C1 /* NPCKit */; };
+		17E7A2A93298709FCD4625D9 /* NPCListen in Frameworks */ = {isa = PBXBuildFile; productRef = 1513D23C9D3C86C5E3230FBA /* NPCListen */; };
+		20CE175D33255BF0D582CB69 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17190C738D3BA95F71C1752B /* Theme.swift */; };
 		4859D9E52D6C5FCBAD102668 /* NPCVoiceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18FAB07B0FAA9176C1EC00B /* NPCVoiceApp.swift */; };
+		49797684C1ADFD8989868B19 /* VoiceChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C5CAC50A48D06D6E03948C0 /* VoiceChat.swift */; };
 		4CF445B6563F569B47557267 /* npc_sdk.h in Headers */ = {isa = PBXBuildFile; fileRef = 5CB8E3D07192070E8DBE9930 /* npc_sdk.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		4ECA680EF1700BDB762FA83E /* ProjectDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ACE9E68C629DBE7CCB7B591 /* ProjectDocument.swift */; };
 		59433487289B826C9D6BDF37 /* PronunciationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F40AEDA08218272CCB5E0B6 /* PronunciationsView.swift */; };
 		5AD1565BBD8AE34D7AA32A5A /* Editors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185DDDD53DB3115D67BFB19C /* Editors.swift */; };
+		5D3F9BC5910CF0A763369E5A /* LevelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 393A59FFB5C2B86835E6A854 /* LevelViews.swift */; };
+		626C883D6FA093024B3E2984 /* Illustrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAFC928C37CCED99A67F642 /* Illustrations.swift */; };
 		6ABB8A7564D641C71A5AD486 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C63B63747842D5A63CEED4 /* ContentView.swift */; };
 		6BB6875DC7C410DA9BF3EAEE /* BakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7725474710FB8F10947D826 /* BakeView.swift */; };
 		863B7D28853BD3234E2F84E4 /* ModelRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C3713B064DF3ED65C06E0E /* ModelRuntime.swift */; };
@@ -22,7 +27,9 @@
 		8D10F33C9B84FC61DBB44D3D /* NPCVoiceKit.h in Headers */ = {isa = PBXBuildFile; fileRef = A875FE390501D74CE97CE4A6 /* NPCVoiceKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		92A80541C308843A77E6EE15 /* OnboardingAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 758C364D0E927AF1B4172211 /* OnboardingAndSettings.swift */; };
 		9A7E00E8B3EF8042FF9430C2 /* npc_core.h in Headers */ = {isa = PBXBuildFile; fileRef = 9C8BF949734190A12F447BE1 /* npc_core.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		A130E8619E316D4BC64629B5 /* VectorFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9E5ED89CCC0042401C8DE5 /* VectorFace.swift */; };
 		A2ACE8632C22C00943371CCD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 626DF559CF53292D4C6E3CA8 /* Assets.xcassets */; };
+		A3CE9E88A86E828AFBE92B12 /* SpeechAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C32FD6D0C89F85C3A38C11 /* SpeechAudioEngine.swift */; };
 		A45E792EA82C3459475FBBDF /* PlaygroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1FCC06DFA57966DB273CB2 /* PlaygroundView.swift */; };
 		AF59677C8D0526EE669001D7 /* NPCSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = 81F3BCC2B1D7683834929B02 /* NPCSpeech */; };
 		B0495F5BF952CB8107F57200 /* VoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB108A00812E6214F19008B /* VoiceLabView.swift */; };
@@ -35,9 +42,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		17190C738D3BA95F71C1752B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		185DDDD53DB3115D67BFB19C /* Editors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editors.swift; sourceTree = "<group>"; };
 		1ACE9E68C629DBE7CCB7B591 /* ProjectDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDocument.swift; sourceTree = "<group>"; };
 		2A113A89FBC4FE16BD522BD3 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		393A59FFB5C2B86835E6A854 /* LevelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelViews.swift; sourceTree = "<group>"; };
+		3D9E5ED89CCC0042401C8DE5 /* VectorFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorFace.swift; sourceTree = "<group>"; };
 		47C63B63747842D5A63CEED4 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		4F40AEDA08218272CCB5E0B6 /* PronunciationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PronunciationsView.swift; sourceTree = "<group>"; };
 		5CB8E3D07192070E8DBE9930 /* npc_sdk.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = npc_sdk.h; sourceTree = "<group>"; };
@@ -47,6 +57,8 @@
 		626DF559CF53292D4C6E3CA8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		758C364D0E927AF1B4172211 /* OnboardingAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingAndSettings.swift; sourceTree = "<group>"; };
 		7F1066DEDAF7D578C0ABA63E /* NPCVoiceRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NPCVoiceRuntime.swift; sourceTree = "<group>"; };
+		7FAFC928C37CCED99A67F642 /* Illustrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Illustrations.swift; sourceTree = "<group>"; };
+		8C5CAC50A48D06D6E03948C0 /* VoiceChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChat.swift; sourceTree = "<group>"; };
 		8F88694F4EB068BC3651F42D /* NPCVoice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NPCVoice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9C8BF949734190A12F447BE1 /* npc_core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = npc_core.h; sourceTree = "<group>"; };
 		A677625A54AE49E7946E86B5 /* Portraits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Portraits.swift; sourceTree = "<group>"; };
@@ -54,6 +66,7 @@
 		B18FAB07B0FAA9176C1EC00B /* NPCVoiceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NPCVoiceApp.swift; sourceTree = "<group>"; };
 		B4DDCD576901D945D8C40991 /* Dialogue-TTS-tool */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Dialogue-TTS-tool"; path = .; sourceTree = SOURCE_ROOT; };
 		B7725474710FB8F10947D826 /* BakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BakeView.swift; sourceTree = "<group>"; };
+		D0C32FD6D0C89F85C3A38C11 /* SpeechAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechAudioEngine.swift; sourceTree = "<group>"; };
 		DBB108A00812E6214F19008B /* VoiceLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceLabView.swift; sourceTree = "<group>"; };
 		F8C3713B064DF3ED65C06E0E /* ModelRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelRuntime.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -67,6 +80,7 @@
 				8856A7BAEB6A335C91609890 /* NPCMLX in Frameworks */,
 				D8BFB33E51970E3E9DE51AA6 /* NPCSpeech in Frameworks */,
 				F614E4B7825851A9260676B9 /* NPCVoiceSDK in Frameworks */,
+				17E7A2A93298709FCD4625D9 /* NPCListen in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -177,6 +191,8 @@
 				2A113A89FBC4FE16BD522BD3 /* Components.swift */,
 				47C63B63747842D5A63CEED4 /* ContentView.swift */,
 				185DDDD53DB3115D67BFB19C /* Editors.swift */,
+				7FAFC928C37CCED99A67F642 /* Illustrations.swift */,
+				393A59FFB5C2B86835E6A854 /* LevelViews.swift */,
 				F8C3713B064DF3ED65C06E0E /* ModelRuntime.swift */,
 				B18FAB07B0FAA9176C1EC00B /* NPCVoiceApp.swift */,
 				758C364D0E927AF1B4172211 /* OnboardingAndSettings.swift */,
@@ -184,6 +200,10 @@
 				A677625A54AE49E7946E86B5 /* Portraits.swift */,
 				1ACE9E68C629DBE7CCB7B591 /* ProjectDocument.swift */,
 				4F40AEDA08218272CCB5E0B6 /* PronunciationsView.swift */,
+				D0C32FD6D0C89F85C3A38C11 /* SpeechAudioEngine.swift */,
+				17190C738D3BA95F71C1752B /* Theme.swift */,
+				3D9E5ED89CCC0042401C8DE5 /* VectorFace.swift */,
+				8C5CAC50A48D06D6E03948C0 /* VoiceChat.swift */,
 				DBB108A00812E6214F19008B /* VoiceLabView.swift */,
 			);
 			path = Sources;
@@ -233,6 +253,7 @@
 				465CAA81329D06D183F516F1 /* NPCMLX */,
 				54BBF83AB265BF06D3D44796 /* NPCSpeech */,
 				6500D0BF7E6AE6818DE289A1 /* NPCVoiceSDK */,
+				1513D23C9D3C86C5E3230FBA /* NPCListen */,
 			);
 			productName = NPCVoiceKit;
 			productReference = 61B5D56B425B154A8D3A4860 /* NPCVoiceKit.framework */;
@@ -343,6 +364,8 @@
 				8B4C4B408FF3FDCF0E577ED2 /* Components.swift in Sources */,
 				6ABB8A7564D641C71A5AD486 /* ContentView.swift in Sources */,
 				5AD1565BBD8AE34D7AA32A5A /* Editors.swift in Sources */,
+				626C883D6FA093024B3E2984 /* Illustrations.swift in Sources */,
+				5D3F9BC5910CF0A763369E5A /* LevelViews.swift in Sources */,
 				863B7D28853BD3234E2F84E4 /* ModelRuntime.swift in Sources */,
 				4859D9E52D6C5FCBAD102668 /* NPCVoiceApp.swift in Sources */,
 				92A80541C308843A77E6EE15 /* OnboardingAndSettings.swift in Sources */,
@@ -350,6 +373,10 @@
 				FF0955E6E6E0C99D5E678115 /* Portraits.swift in Sources */,
 				4ECA680EF1700BDB762FA83E /* ProjectDocument.swift in Sources */,
 				59433487289B826C9D6BDF37 /* PronunciationsView.swift in Sources */,
+				A3CE9E88A86E828AFBE92B12 /* SpeechAudioEngine.swift in Sources */,
+				20CE175D33255BF0D582CB69 /* Theme.swift in Sources */,
+				A130E8619E316D4BC64629B5 /* VectorFace.swift in Sources */,
+				49797684C1ADFD8989868B19 /* VoiceChat.swift in Sources */,
 				B0495F5BF952CB8107F57200 /* VoiceLabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -639,6 +666,10 @@
 		0BB7F9C4AEB46D916F43764A /* NPCKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NPCKit;
+		};
+		1513D23C9D3C86C5E3230FBA /* NPCListen */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NPCListen;
 		};
 		316DED6F7EF5D5B9785E418F /* NPCMLX */ = {
 			isa = XCSwiftPackageProductDependency;

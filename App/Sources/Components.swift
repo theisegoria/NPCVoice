@@ -35,11 +35,7 @@ struct Avatar: View {
                     .clipShape(Circle())
                     .overlay(Circle().strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
             } else {
-                Text(character.monogram)
-                    .font(.system(size: size * 0.4, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(width: size, height: size)
-                    .background(character.tint.gradient, in: Circle())
+                MonogramAvatar(monogram: character.monogram, tint: character.tint, size: size)
             }
         }
         .accessibilityHidden(true)

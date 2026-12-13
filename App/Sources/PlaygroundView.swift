@@ -23,6 +23,8 @@ final class PlaygroundModel {
     var busy = false
     var autoSpeak = false
     let runtime = ModelRuntime()
+    /// Voice chat (shell). The main session swaps in the real NPCListen-backed model.
+    var voiceChat: any VoiceChatModel = StubVoiceChatModel()
 
     func turns(for id: String) -> [Turn] { transcripts[id] ?? [] }
 
@@ -77,7 +79,10 @@ struct PlaygroundView: View {
     @Bindable var model: PlaygroundModel
     @State private var characterID: String?
     @State private var draft = ""
-    @State private var showState = true
+    /// The trailing panel: game state or voice chat (debug/screenshot hook:
+    /// `-NPCVoicePlaygroundPanel voice|state|none`).
+    @State private var sidePanel: SidePanel? = SidePanel(rawValue: UserDefaults.standard.string(forKey: "NPCVoicePlaygroundPanel") ?? "state")
+    enum SidePanel: String { case state, voice }
     @FocusState private var composerFocused: Bool
 
     private var character: CharacterProfile? {
@@ -92,17 +97,23 @@ struct PlaygroundView: View {
                 HStack(spacing: 0) {
                     conversation(with: character)
                         .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
-                    if showState {
+                    if let sidePanel {
                         Divider()
-                        GameStatePanel(project: project, state: $model.state)
-                            .frame(width: 290)
-                            .frame(maxHeight: .infinity)
-                            .transition(.move(edge: .trailing))
+                        Group {
+                            switch sidePanel {
+                            case .state: GameStatePanel(project: project, state: $model.state)
+                            case .voice: VoiceChatPanel(model: model.voiceChat, character: character)
+                            }
+                        }
+                        .frame(width: sidePanel == .voice ? 330 : 290)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .trailing))
                     }
                 }
-                .animation(.snappy, value: showState)
+                .animation(.snappy, value: sidePanel)
             } else {
-                ContentUnavailableView("No Characters", systemImage: "person.2", description: Text("Add a character to start a conversation."))
+                EmptyStateView(kind: .noCharacters, title: "No Characters",
+                               message: "Add a character to start a conversation (⌥⌘N).")
             }
         }
         .toolbar {
@@ -119,6 +130,7 @@ struct PlaygroundView: View {
             ToolbarItem {
                 ModelStatusControl(runtime: model.runtime)
             }
+            ToolbarSpacer(.fixed)
             ToolbarItemGroup {
                 Toggle(isOn: $model.autoSpeak) {
                     Label("Speak Replies", systemImage: model.autoSpeak ? "speaker.wave.2.fill" : "speaker.slash")
@@ -131,7 +143,15 @@ struct PlaygroundView: View {
                 }
                 .keyboardShortcut("k", modifiers: .command)
                 .help("Clear this conversation (⌘K)")
-                Toggle(isOn: $showState) {
+            }
+            ToolbarSpacer(.fixed)
+            ToolbarItemGroup {
+                Toggle(isOn: panelBinding(.voice)) {
+                    Label("Voice Chat", systemImage: "waveform.and.mic")
+                }
+                .keyboardShortcut("v", modifiers: [.command, .option])
+                .help("Talk to the character by voice (⌥⌘V)")
+                Toggle(isOn: panelBinding(.state)) {
                     Label("Game State", systemImage: "slider.horizontal.3")
                 }
                 .keyboardShortcut("i", modifiers: [.command, .option])
@@ -139,6 +159,10 @@ struct PlaygroundView: View {
             }
         }
         .navigationSubtitle("Playground")
+    }
+
+    private func panelBinding(_ panel: SidePanel) -> Binding<Bool> {
+        Binding(get: { sidePanel == panel }, set: { sidePanel = $0 ? panel : nil })
     }
 
     // MARK: Conversation
@@ -150,6 +174,11 @@ struct PlaygroundView: View {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         ConversationHeader(character: c)
                             .padding(.bottom, 8)
+                        if model.turns(for: c.id).isEmpty && !model.busy {
+                            EmptyStateView(kind: .conversation, title: "Say hello to \(c.displayName)",
+                                           message: "Type a line below, or trigger a game event with ✦. Replies follow the character's rules and what they know.")
+                                .frame(minHeight: 260)
+                        }
                         ForEach(model.turns(for: c.id)) { turn in
                             TurnView(turn: turn, character: c, runtime: model.runtime).id(turn.id)
                         }
@@ -162,12 +191,16 @@ struct PlaygroundView: View {
                     .frame(maxWidth: 760)
                     .frame(maxWidth: .infinity)
                 }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Floating glass composer: the transcript scrolls under it.
+                    Composer(character: c, draft: $draft, busy: model.busy, focused: $composerFocused) { kind in
+                        Task { await model.send(kind, to: c, in: project) }
+                    }
+                }
                 .onChange(of: model.turns(for: c.id).count) {
                     withAnimation(.snappy) { proxy.scrollTo(model.turns(for: c.id).last?.id, anchor: .bottom) }
                 }
-            }
-            Composer(character: c, draft: $draft, busy: model.busy, focused: $composerFocused) { kind in
-                Task { await model.send(kind, to: c, in: project) }
             }
         }
         .background(.background)
@@ -235,7 +268,14 @@ struct TurnView: View {
                 .foregroundStyle(.red)
         case .npc(let result, let prompt):
             HStack(alignment: .top, spacing: 10) {
-                Avatar(character: character, size: 30)
+                Group {
+                    if runtime.speaking == turn.id {
+                        SpeakingFace(audio: runtime.audio, emotion: result.line.emotion, tint: character.tint)
+                    } else {
+                        Avatar(character: character, size: 30)
+                    }
+                }
+                .frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .center, spacing: 6) {
                         Text(result.line.text)
@@ -249,13 +289,21 @@ struct TurnView: View {
                         } label: {
                             Image(systemName: runtime.speaking == turn.id ? "stop.circle.fill" : "speaker.wave.2.circle")
                                 .font(.title3)
-                                .symbolEffect(.variableColor.iterative, isActive: runtime.speaking == turn.id)
+                                .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(character.tint)
                         .help("Speak this line in \(character.displayName)'s voice")
                         .accessibilityLabel(runtime.speaking == turn.id ? "Stop" : "Speak line")
+                        if runtime.speaking == turn.id {
+                            // Live output level while this line streams (first sentence plays
+                            // while the rest is still being synthesized).
+                            LiveWaveformView(levels: runtime.audio.levels.levels, tint: character.tint, barWidth: 2.5, spacing: 1.5)
+                                .frame(width: 64, height: 20)
+                                .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
+                        }
                     }
+                    .animation(.smooth, value: runtime.speaking == turn.id)
                     LineMeta(result: result)
                     if let prompt {
                         DisclosureGroup(isExpanded: $showPrompt) {
@@ -278,7 +326,7 @@ struct LineMeta: View {
 
     var body: some View {
         FlowLayout(spacing: 5) {
-            Badge(text: result.line.emotion.rawValue, systemImage: "theatermasks", tint: .purple)
+            EmotionBadge(emotion: result.line.emotion)
             Badge(text: result.line.intent.rawValue, systemImage: "arrow.turn.down.right", tint: .teal)
             ForEach(result.line.commands, id: \.self) { c in
                 Badge(text: c.target.isEmpty ? c.kind : "\(c.kind) → \(c.target)", systemImage: "bolt.fill", tint: .orange)
@@ -414,8 +462,6 @@ struct Composer: View {
                 .focused(focused)
                 .onSubmit(submit)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.separator))
 
             Button(action: submit) {
                 Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
@@ -427,8 +473,10 @@ struct Composer: View {
             .help("Send (Return)")
             .accessibilityLabel("Send")
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(.bar)
+        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: Radius.bar, style: .continuous))
+        .frame(maxWidth: 760)
+        .padding(.horizontal, Space.xl).padding(.bottom, Space.l).padding(.top, Space.s)
         .popover(isPresented: $showEvent, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("What just happened?").font(.headline)

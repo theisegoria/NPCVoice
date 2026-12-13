@@ -35,7 +35,13 @@ struct VoiceLabView: View {
                 voicePicker
                 controls
                 if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                if let result { ResultPanel(result: result, runtime: runtime, export: { exporting = true }) }
+                if let result {
+                    ResultPanel(result: result, runtime: runtime, export: { exporting = true })
+                } else if !working {
+                    EmptyStateView(kind: .voiceLab, title: "Hear a line",
+                                   message: "Synthesize to inspect the waveform, lip-sync track and loudness, or Preview to stream it straight to the speakers.")
+                        .frame(height: 300)
+                }
             }
             .padding(24)
             .frame(maxWidth: 860, alignment: .leading)
@@ -113,17 +119,39 @@ struct VoiceLabView: View {
                 .accessibilityValue(String(format: "%.2f times", speed))
             Text(speed, format: .number.precision(.fractionLength(2))).monospacedDigit().frame(width: 40)
             Spacer()
-            Button {
-                Task { await synthesize() }
-            } label: {
-                Label(working ? "Synthesizing…" : "Synthesize", systemImage: "waveform.badge.plus")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            GlassEffectContainer(spacing: 12) {
+                HStack(spacing: 10) {
+                    Button {
+                        if runtime.speakingKey == "voicelab-preview" { runtime.stopSpeaking() }
+                        else { Task { await preview() } }
+                    } label: {
+                        Label(runtime.speakingKey == "voicelab-preview" ? "Stop" : "Preview",
+                              systemImage: runtime.speakingKey == "voicelab-preview" ? "stop.fill" : "play.fill")
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .help("Stream the line to the speakers as it is synthesized")
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button {
+                        Task { await synthesize() }
+                    } label: {
+                        Label(working ? "Synthesizing…" : "Synthesize", systemImage: "waveform.badge.plus")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
             .keyboardShortcut(.return, modifiers: .command)
             .help("Synthesize (⌘↩)")
-            .disabled(working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
         }
+    }
+
+    /// Streamed playback: the first sentence plays while the rest is synthesized.
+    private func preview() async {
+        let lang: Language = japanese ? .japanese : .english
+        await runtime.speakText(text, voice: voice, overrides: project.pronunciationMap(lang), id: "voicelab-preview", speed: speed)
     }
 
     private func synthesize() async {
@@ -134,6 +162,11 @@ struct VoiceLabView: View {
             result = try await runtime.synthesize(text, voice: voice, speed: speed, overrides: project.pronunciationMap(lang))
         } catch { self.error = "\(error)" }
     }
+}
+
+#Preview("Waveform") {
+    WaveformView(samples: (0..<24000).map { Float(sin(Double($0) / 9) * sin(Double($0) / 4000)) * 0.4 }, visemes: [], duration: 1, playhead: 0.4)
+        .frame(width: 480, height: 150).padding()
 }
 
 struct VoiceLabResult: Sendable {
@@ -149,18 +182,41 @@ private struct ResultPanel: View {
     let runtime: ModelRuntime
     let export: () -> Void
 
+    private var playing: Bool { runtime.speakingKey == "voicelab" && runtime.audio.isPlaying }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Result").font(.headline)
                 Spacer()
-                Button {
-                    runtime.play(result.line)
-                } label: { Label("Play", systemImage: "play.fill") }
-                Button(action: export) { Label("Export…", systemImage: "square.and.arrow.up") }
+                GlassEffectContainer(spacing: 10) {
+                    HStack(spacing: 8) {
+                        Button {
+                            if playing { runtime.stopSpeaking() } else { runtime.play(result.line) }
+                        } label: {
+                            Label(playing ? "Stop" : "Play", systemImage: playing ? "stop.fill" : "play.fill")
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(.glass)
+                        Button(action: export) { Label("Export…", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(.glass)
+                    }
+                }
             }
-            WaveformView(samples: result.line.pcm, visemes: result.line.visemes, duration: result.line.duration)
-                .frame(height: 150)
+            HStack(alignment: .center, spacing: Space.l) {
+                // Viseme visualiser: the vector mouth follows the track at the playback clock.
+                VStack(spacing: Space.xs) {
+                    if playing {
+                        SpeakingFace(audio: runtime.audio, tint: .indigo)
+                    } else {
+                        VisemeMouthView(visemes: result.line.visemes, time: 0, tint: .indigo)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                WaveformView(samples: result.line.pcm, visemes: result.line.visemes, duration: result.line.duration,
+                             playhead: playing ? runtime.audio.playbackTime : nil)
+                    .frame(height: 150)
+            }
             HStack(spacing: 22) {
                 stat("Duration", String(format: "%.2f s", result.line.duration))
                 stat("Synthesis", String(format: "%.2f s · %.2f× real time", result.synthesisSeconds, result.rtf))
@@ -178,7 +234,7 @@ private struct ResultPanel: View {
             }
         }
         .padding(18)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
@@ -194,6 +250,7 @@ struct WaveformView: View {
     let samples: [Float]
     let visemes: [VisemeSegment]
     let duration: Double
+    var playhead: Double?
 
     var body: some View {
         Canvas { ctx, size in
@@ -220,6 +277,10 @@ struct WaveformView: View {
                 if rect.width > 16 {
                     ctx.draw(Text(v.viseme.rawValue).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white), at: CGPoint(x: rect.midX, y: rect.midY))
                 }
+            }
+            if let playhead, duration > 0 {
+                let x = CGFloat(playhead / duration) * size.width
+                ctx.fill(Path(roundedRect: CGRect(x: x - 1, y: 0, width: 2, height: size.height), cornerRadius: 1), with: .color(.primary.opacity(0.7)))
             }
         }
         .accessibilityLabel("Waveform with \(visemes.count) visemes over \(String(format: "%.1f", duration)) seconds")

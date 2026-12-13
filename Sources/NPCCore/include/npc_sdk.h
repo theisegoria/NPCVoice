@@ -3,6 +3,7 @@
 // NPCVoice SDK: the parts of the C ABI implemented in Swift (model backends and
 // speech). Use together with npc_core.h. Strings follow npc_core.h rules: returned
 // char* are freed with npc_string_free; `char** error` may be NULL.
+#include <stddef.h>
 #include <stdint.h>
 #include "npc_core.h"   // the neighbouring header, in the package and inside NPCVoiceKit.framework
 
@@ -86,6 +87,45 @@ uint64_t npc_speech_submit(npc_speech* speech, const char* text, const char* voi
 // requests already submitted still run and call back, so cancel them (and wait for
 // on_done) before freeing their context.
 int32_t npc_speech_cancel(npc_speech* speech, uint64_t ticket);
+
+// ---------------------------------------------------------------- voice input (listener)
+//
+// On-device speech recognition (Apple's Speech framework, SpeechAnalyzer + SpeechTranscriber).
+// Control calls return at once and run in order on the listener's worker; results arrive as
+// JSON events (docs/schema/listen-event.schema.json) on the callback, on that worker thread.
+// The listener never downloads speech assets: npc_listener_prepare reports "assetsMissing"
+// and the host offers the install (NPCVoiceRuntime / Listener.installAssets in Swift).
+
+typedef struct npc_listener npc_listener;
+
+// config_json may be NULL: {"locale":"en-US"|"ja-JP", "mode":"pushToTalk"|"openMic",
+// "hangTime":0.8 (open mic: silence that ends a turn, seconds), "source":"push"|"capture",
+// "vocabulary":["Marta",...], "fastResults":true, "pauseTime":0.35, "speechThresholdDB":-45}.
+// "capture" taps the default input device (echo cancellation on in open mic); "push" takes
+// mono float PCM from npc_listener_push_pcm.
+npc_listener* npc_listener_create(const char* config_json, char** error);
+// Stops listening (no final) and frees the listener. No callback runs after this returns.
+void npc_listener_release(npc_listener* listener);
+// Blocking: checks locale support and asset status and pre-warms the recogniser when ready.
+// Returns {"status":"ready"|"assetsMissing"|"downloading"|"unsupportedLocale"|"unavailable",
+// "locale":"en-US"}; free with npc_string_free.
+char* npc_listener_prepare(npc_listener* listener);
+
+// event_json is valid only during the callback. Replaces any previous callback; NULL removes it.
+typedef void (*npc_listener_event_fn)(const char* event_json, void* context);
+void npc_listener_set_callback(npc_listener* listener, npc_listener_event_fn on_event, void* context);
+
+// Push-to-talk: begin starts a turn, end finalises it (final event, then speechEnded).
+// Open mic: start/stop; turns end after "hangTime" of silence. Each returns 1, or 0 when the
+// call does not match the configured mode. cancel drops the current turn without a final.
+int32_t npc_listener_begin(npc_listener* listener);
+int32_t npc_listener_end(npc_listener* listener);
+int32_t npc_listener_start(npc_listener* listener);
+int32_t npc_listener_stop(npc_listener* listener);
+int32_t npc_listener_cancel(npc_listener* listener);
+// Mono float PCM at any sample rate (copied; resampled internally). Returns 0 for a capture
+// listener or invalid arguments. Samples pushed while not listening are ignored.
+int32_t npc_listener_push_pcm(npc_listener* listener, const float* samples, size_t count, double sample_rate);
 
 #ifdef __cplusplus
 }

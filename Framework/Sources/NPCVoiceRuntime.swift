@@ -4,6 +4,7 @@ import Foundation
 import Synchronization
 internal import NPCCore
 internal import NPCKit
+internal import NPCListen
 internal import NPCMLX
 internal import NPCSpeech
 
@@ -211,4 +212,105 @@ private final class CancelFlag: @unchecked Sendable {
     private var value = false
     func set() { lock.withLock { value = true } }
     var isSet: Bool { lock.withLock { value } }
+}
+
+// MARK: - Voice input
+
+/// How a listener decides when the player's turn ends.
+public enum NPCListenMode: Sendable, Equatable {
+    /// `begin()` / `end()` (a talk key).
+    case pushToTalk
+    /// Always listening between `start()` and `stop()`; a turn ends after `hangTime` seconds of silence.
+    case openMic(hangTime: Double = 0.8)
+}
+
+public enum NPCListenSource: Sendable, Equatable {
+    /// The listener taps the default input device (echo cancellation on in open mic).
+    case capture
+    /// You push mono float PCM with `push(_:sampleRate:)`.
+    case push
+}
+
+/// Whether recognition can run. Nothing is downloaded unless you call `installListenerAssets`.
+public enum NPCListenStatus: String, Sendable {
+    case ready, assetsMissing, downloading, unsupportedLocale, unavailable
+}
+
+/// Times are seconds of audio since `begin()` / `start()`.
+public enum NPCListenEvent: Sendable, Equatable {
+    case speechStarted(at: Double)
+    /// The turn's transcript so far (may still change).
+    case partial(text: String, audioRange: ClosedRange<Double>)
+    /// A short silence inside a turn (shorter than the open-mic hang time).
+    case pause(silenceStart: Double, at: Double)
+    case final(text: String, confidence: Double?, locale: String, audioRange: ClosedRange<Double>)
+    case speechEnded(at: Double)
+    /// RMS dBFS, about every 50 ms while listening.
+    case level(db: Double, at: Double)
+    case error(String)
+}
+
+/// On-device speech recognition (Apple's Speech framework) for player voice input.
+public final class NPCListener: Sendable {
+    private let listener: Listener
+    /// Single consumer. Iterate it for the whole life of the listener.
+    public let events: AsyncStream<NPCListenEvent>
+
+    fileprivate init(_ listener: Listener) {
+        self.listener = listener
+        let source = listener.events
+        events = AsyncStream { continuation in
+            let pump = Task {
+                for await e in source { continuation.yield(NPCListener.map(e)) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in pump.cancel() }
+        }
+    }
+
+    /// Checks the locale and its speech assets and pre-warms the recogniser. Never downloads.
+    public func prepare() async -> NPCListenStatus { NPCListenStatus(rawValue: await listener.prepare().rawValue) ?? .unavailable }
+    @discardableResult public func begin() -> Bool { listener.begin() }
+    @discardableResult public func end() -> Bool { listener.end() }
+    @discardableResult public func start() -> Bool { listener.start() }
+    @discardableResult public func stop() -> Bool { listener.stop() }
+    public func cancel() { listener.cancel() }
+    /// Mono float PCM at any rate (`.push` source).
+    @discardableResult public func push(_ samples: [Float], sampleRate: Double) -> Bool { listener.push(samples: samples, sampleRate: sampleRate) }
+
+    private static func map(_ e: ListenEvent) -> NPCListenEvent {
+        switch e {
+        case .speechStarted(let t): .speechStarted(at: t)
+        case .partial(let text, let r): .partial(text: text, audioRange: r)
+        case .pause(let s, let t): .pause(silenceStart: s, at: t)
+        case .final(let text, let c, let l, let r): .final(text: text, confidence: c, locale: l, audioRange: r)
+        case .speechEnded(let t): .speechEnded(at: t)
+        case .level(let db, let t): .level(db: db, at: t)
+        case .error(let m): .error(m)
+        }
+    }
+}
+
+extension NPCVoiceRuntime {
+    /// A voice-input listener. `locale` is "en-US" or "ja-JP"; `vocabulary` lists names to recognise.
+    public static func makeListener(locale: String = "en-US", mode: NPCListenMode = .pushToTalk,
+                                    source: NPCListenSource = .capture, vocabulary: [String] = [],
+                                    fastResults: Bool = true) -> NPCListener {
+        let m: ListenMode = switch mode { case .pushToTalk: .pushToTalk; case .openMic(let h): .openMic(hangTime: h) }
+        let config = ListenConfiguration(locale: locale, mode: m, source: source == .capture ? .capture : .push,
+                                         vocabulary: vocabulary, fastResults: fastResults)
+        return NPCListener(Listener(configuration: config))
+    }
+
+    /// Speech-asset status per locale (a query only).
+    public static func listenerAssetStatus(locales: [String]) async -> [String: NPCListenStatus] {
+        await Listener.assetStatus(locales: locales).mapValues { NPCListenStatus(rawValue: $0.rawValue) ?? .unavailable }
+    }
+
+    /// Downloads the speech assets for `locales`. Call it only from an explicit user action (a Settings button).
+    public static func installListenerAssets(locales: [String],
+                                             progress: (@Sendable (_ locale: String, _ fraction: Double) -> Void)? = nil) async throws {
+        do { try await Listener.installAssets(locales: locales, progress: progress) }
+        catch { throw NPCVoiceError.setup("\(error)") }
+    }
 }

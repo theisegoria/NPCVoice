@@ -191,7 +191,7 @@ struct ContentView: View {
                                 diagnostics: diagnostics.filter { $0.path.hasPrefix("characters/\(id).json") })
                     .id(id)
             } else {
-                ContentUnavailableView("No Character", systemImage: "person.crop.circle.badge.questionmark")
+                EmptyStateView(kind: .noCharacters, title: "No Character", message: "This character was removed or renamed.")
             }
         }
     }

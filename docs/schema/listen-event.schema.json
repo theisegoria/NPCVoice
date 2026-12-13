@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Listener event (npc_listener_set_callback)",
+  "description": "One voice-input event. Times are seconds of audio since the current begin/start. Keys not listed for a type are absent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "enum": ["speechStarted", "partial", "pause", "final", "speechEnded", "level", "error"],
+      "description": "speechStarted: the player started talking (start). partial: the turn's transcript so far, volatile (text, start, end). pause: a short silence inside a turn, shorter than the open-mic hang time (start = when the voice stopped, end = when it was detected). final: the turn's transcript (text, confidence, locale, start, end). speechEnded: the turn is over (end). level: input level about every 50 ms while listening (db, time). error: message."
+    },
+    "text": { "type": "string" },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "locale": { "type": "string", "description": "BCP 47 locale the recogniser used, e.g. en-US." },
+    "start": { "type": "number", "minimum": 0 },
+    "end": { "type": "number", "minimum": 0 },
+    "db": { "type": "number", "maximum": 0, "description": "RMS level in dBFS (-120 for silence)." },
+    "time": { "type": "number", "minimum": 0 },
+    "message": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "partial" } } }, "then": { "required": ["text", "start", "end"] } },
+    { "if": { "properties": { "type": { "const": "final" } } }, "then": { "required": ["text", "confidence", "locale", "start", "end"] } },
+    { "if": { "properties": { "type": { "const": "speechStarted" } } }, "then": { "required": ["start"] } },
+    { "if": { "properties": { "type": { "const": "speechEnded" } } }, "then": { "required": ["end"] } },
+    { "if": { "properties": { "type": { "const": "pause" } } }, "then": { "required": ["start", "end"] } },
+    { "if": { "properties": { "type": { "const": "level" } } }, "then": { "required": ["db", "time"] } },
+    { "if": { "properties": { "type": { "const": "error" } } }, "then": { "required": ["message"] } }
+  ]
+}

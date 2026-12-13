@@ -91,7 +91,43 @@ submission order. `npc_speech_cancel` stops a request before its next chunk.
 
 `npc_speech_speak` returns a whole line at once (for baking assets). Free it with `npc_audio_free`.
 
-The engine owns playback. NPCVoice never opens an audio device.
+The engine owns playback. NPCVoice never opens an audio output device. It opens the microphone
+only for a listener created with `"source":"capture"`.
+
+## Voice input
+
+```c
+npc_listener* ears = npc_listener_create(
+    "{\"locale\":\"en-US\",\"mode\":\"pushToTalk\",\"source\":\"push\",\"vocabulary\":[\"Marta\",\"Harbor Town\"]}", &err);
+char* status = npc_listener_prepare(ears);   // {"status":"ready","locale":"en-US"}; load time, blocks briefly
+npc_listener_set_callback(ears, on_listen_event, my_context);
+
+npc_listener_begin(ears);                              // talk key down
+npc_listener_push_pcm(ears, mic, frames, 48000.0);    // a copy of your captured audio
+npc_listener_end(ears);                                // talk key up: final, then speechEnded
+```
+
+Recognition runs on device with Apple's Speech framework (SpeechAnalyzer and SpeechTranscriber,
+macOS 27), in English (`en-US`) or Japanese (`ja-JP`).
+
+- **Sources.** `"push"` takes mono float32 PCM at any sample rate from `npc_listener_push_pcm`, so the
+  engine keeps owning the microphone. `"capture"` taps the default input device itself. In open mic it
+  turns on voice processing (echo cancellation), so NPC speech from the speakers is not transcribed.
+- **Modes.** `"pushToTalk"`: `npc_listener_begin` and `npc_listener_end`. `"openMic"`: `npc_listener_start`
+  and `npc_listener_stop`; a turn ends after `"hangTime"` seconds of silence (default 0.8). Calls that do
+  not match the mode return 0. `npc_listener_cancel` drops a turn without a final.
+- **Events** ([schema](schema/listen-event.schema.json)) arrive on the listener's worker thread: copy what
+  you need and return. A turn is `speechStarted`, `partial` updates, `pause` for short silences inside
+  the turn (`"pauseTime"`, default 0.35 s), then `final` (text, confidence 0-1, locale, audio range) and
+  `speechEnded`. `level` (RMS dBFS, about every 50 ms) drives meters and reactions. Times are seconds of
+  audio since `begin`/`start`. A silent push-to-talk turn produces no `speechStarted` and no `final`.
+- **Assets.** The speech models are system assets shared between apps. `npc_listener_prepare` only
+  reports their state. `"assetsMissing"` means the locale is supported but not downloaded: offer the
+  download from your settings screen (`NPCVoiceRuntime.installListenerAssets` in Swift). The SDK never
+  downloads on its own.
+- **Vocabulary.** `"vocabulary"` passes character, place and item names to the recogniser as contextual
+  strings (at most 100 short phrases).
+- `npc_listener_release` stops listening. No callback runs after it returns.
 
 ## Memory and the GPU
 
@@ -145,6 +181,10 @@ To bring your own model, fill an `npc_backend_callbacks` struct, set its `struct
 | `npc_speech_create`, `npc_speech_release`, `npc_speech_set_project` | Speech models and pronunciations |
 | `npc_speech_submit`, `npc_speech_cancel` | Streamed speech |
 | `npc_speech_speak`, `npc_audio_free` | Whole-line speech |
+| `npc_listener_create`, `npc_listener_release`, `npc_listener_prepare` | Voice input: create, free, check assets and pre-warm |
+| `npc_listener_set_callback` | [Listener events](schema/listen-event.schema.json) |
+| `npc_listener_begin`, `npc_listener_end`, `npc_listener_start`, `npc_listener_stop`, `npc_listener_cancel` | Push-to-talk and open-mic turns |
+| `npc_listener_push_pcm` | Host-captured audio (`"source":"push"`) |
 | `npc_prepare_prompt`, `npc_validate_response`, `npc_canonical_request` | Inspecting prompts and validation (tools, debugging) |
 
 Working examples: `Samples/c-sample` (plain C) and `Samples/swift-sample` (Swift, linking only the

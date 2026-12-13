@@ -13,6 +13,9 @@ Integrations/Godot/addons/npcvoice/bin/
 Integrations/Godot/.sconsign.dblite
 Integrations/Unity/com.npcvoice.runtime/Plugins/macOS/NPCVoiceKit.bundle/
 
+# codebase-memory-mcp index artifact (local tooling)
+.codebase-memory/
+
 # Model weights (tools/fetch_models.sh)
 third_party/models/*
 !third_party/models/README.md

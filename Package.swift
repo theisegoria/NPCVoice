@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "NPCKit", targets: ["NPCKit"]),
         .library(name: "NPCMLX", targets: ["NPCMLX"]),
         .library(name: "NPCSpeech", targets: ["NPCSpeech"]),
+        .library(name: "NPCListen", targets: ["NPCListen"]),
         .library(name: "NPCVoiceSDK", targets: ["NPCVoiceSDK"]),
         .executable(name: "npcvoice", targets: ["npcvoice"]),
     ],
@@ -32,6 +33,10 @@ let package = Package(
         .target(name: "NPCSpeech", path: "Sources/NPCSpeech"),
         .testTarget(name: "NPCSpeechTests", dependencies: ["NPCSpeech"], path: "Tests/NPCSpeechTests",
                     exclude: ["Fixtures"]),
+        // On-device voice input (Speech: SpeechAnalyzer/SpeechTranscriber). Self-contained:
+        // Foundation, AVFAudio, Speech and CoreMedia only, so it can move to a shared library.
+        .target(name: "NPCListen", path: "Sources/NPCListen"),
+        .testTarget(name: "NPCListenTests", dependencies: ["NPCListen", "NPCSpeech"], path: "Tests/NPCListenTests"),
         // Public Swift API over the C ABI.
         .target(name: "NPCKit", dependencies: ["NPCCore"], path: "Sources/NPCKit"),
         // MLX open-weight backend (Qwen3.5-2B 4-bit, xgrammar-guided decoding).
@@ -42,7 +47,7 @@ let package = Package(
             .product(name: "MLXGuidedGeneration", package: "mlx-swift-lm"),
         ], path: "Sources/NPCMLX"),
         // C exports of the Swift backends and speech (npc_sdk.h).
-        .target(name: "NPCVoiceSDK", dependencies: ["NPCCore", "NPCKit", "NPCMLX", "NPCSpeech"], path: "Sources/NPCVoiceSDK"),
+        .target(name: "NPCVoiceSDK", dependencies: ["NPCCore", "NPCKit", "NPCMLX", "NPCSpeech", "NPCListen"], path: "Sources/NPCVoiceSDK"),
         .executableTarget(name: "npc-c-sample", dependencies: ["NPCVoiceSDK"], path: "Samples/c-sample",
                           exclude: ["CMakeLists.txt"]),
         // The header-only C++ wrapper used by the Unreal and Godot integrations, tested against the library.

@@ -19,5 +19,5 @@ mkdir -p build/screens
 pkill -x NPCVoice 2>/dev/null || true; sleep 0.5
 extra=(); [[ -n "${BACKEND:-}" ]] && extra+=(-NPCVoiceDefaultBackend "$BACKEND")
 [[ -n "${PORTRAIT:-}" ]] && extra+=(-NPCVoicePortrait "$PORTRAIT")
-open -a "$PWD/$app" "$proj" --args "${extra[@]}" -ApplePersistenceIgnoreState YES -NPCVoiceAppearance "$mode" -NPCVoiceScreen "$screen" -NPCVoiceAutoRun "${AUTORUN:-0}" -NPCVoiceShowOnboarding "${ONBOARDING:-0}" -NPCVoiceOpenSettings "${SETTINGS:-0}" -NPCVoiceSettingsTab "${SETTINGS_TAB:-general}" \
+open -a "$PWD/$app" "$proj" --args "${extra[@]}" -NPCVoiceMuteAudio 1 -ApplePersistenceIgnoreState YES -NPCVoiceAppearance "$mode" -NPCVoiceScreen "$screen" -NPCVoiceAutoRun "${AUTORUN:-0}" -NPCVoiceShowOnboarding "${ONBOARDING:-0}" -NPCVoiceOpenSettings "${SETTINGS:-0}" -NPCVoiceSettingsTab "${SETTINGS_TAB:-general}" \
   -NPCVoiceSnapshot "${SNAP:-}" -NPCVoiceSnapshotDelay "${SNAP_DELAY:-6}"

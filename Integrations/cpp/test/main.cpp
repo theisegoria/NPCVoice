@@ -124,6 +124,49 @@ int main(int argc, char** argv) {
         check(r && r->find("\"character\":\"aiko\"") != std::string::npos, "bundled project answers");
     }
 
+    // Voice input: create / prepare / push / release without needing speech assets. Never opens
+    // the microphone (push source) and never downloads anything.
+    {
+        std::string listenError;
+        auto bad = npcvoice::Listener::create(R"({"mode":"sometimes"})", &listenError);
+        check(!bad && !listenError.empty(), "listener rejects a bad config");
+        listenError.clear();
+
+        auto ears = npcvoice::Listener::create(R"({"locale":"en-US","mode":"pushToTalk","source":"push"})", &listenError);
+        check(static_cast<bool>(ears), ("listener creates" + (listenError.empty() ? "" : ": " + listenError)).c_str());
+        const std::string status = ears.prepare();
+        std::printf("     listener prepare: %s\n", status.c_str());
+        const bool known = status.find("\"status\":\"") != std::string::npos &&
+            (status.find("ready") != std::string::npos || status.find("assetsMissing") != std::string::npos ||
+             status.find("downloading") != std::string::npos || status.find("unsupportedLocale") != std::string::npos ||
+             status.find("unavailable") != std::string::npos);
+        check(known, "listener prepare reports a status");
+
+        std::mutex em;
+        std::vector<std::string> events;
+        ears.onEvent([&](std::string_view e) { std::lock_guard<std::mutex> lock(em); events.emplace_back(e); });
+        check(!ears.start() && !ears.stop(), "open-mic calls are refused in push-to-talk");
+        check(ears.begin(), "listener begins a turn");
+        std::vector<float> silence(4800, 0.0f);
+        bool pushed = true;
+        for (int i = 0; i < 5; ++i) pushed &= ears.push(silence.data(), silence.size(), 48000);
+        check(pushed, "listener accepts pushed PCM");
+        check(!ears.push(nullptr, 0, 48000), "listener rejects empty PCM");
+        check(ears.end(), "listener ends the turn");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+        {
+            std::lock_guard<std::mutex> lock(em);
+            bool wellFormed = true, anyFinal = false;
+            for (auto& e : events) {
+                wellFormed &= e.size() > 2 && e.front() == '{' && e.find("\"type\":\"") != std::string::npos;
+                anyFinal |= e.find("\"type\":\"final\"") != std::string::npos;
+            }
+            check(wellFormed && !anyFinal, "silent turn: well-formed events and no final");
+        }
+        ears = npcvoice::Listener();   // release: no callbacks afterwards
+        check(!ears, "listener releases");
+    }
+
     npcvoice::setLogHandler(nullptr);
     std::printf("%s\n", failures ? "C++ wrapper tests FAILED" : "C++ wrapper tests passed");
     return failures ? 1 : 0;

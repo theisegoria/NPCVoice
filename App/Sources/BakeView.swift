@@ -99,8 +99,8 @@ struct BakeView: View {
                 .padding(20)
             Divider()
             if model.rows.isEmpty && !model.running {
-                ContentUnavailableView("No Lines Yet", systemImage: "rectangle.stack.badge.plus",
-                                       description: Text("Pick characters and situations, then Generate. Approved lines can become fallback lines or exported voice assets."))
+                EmptyStateView(kind: .bake, title: "No Lines Yet",
+                               message: "Pick characters and situations, then Generate. Approved lines can become fallback lines or exported voice assets.")
             } else {
                 table
             }
@@ -155,7 +155,7 @@ struct BakeView: View {
                     Button { model.run(project: project, runtime: runtime) } label: {
                         Label("Generate", systemImage: "sparkles")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("Generate lines (⌘↩)")
                     .disabled(model.selectedCharacters.isEmpty || model.enabledSituations.isEmpty)
@@ -188,9 +188,12 @@ struct BakeView: View {
                 }
                 .width(min: 320, ideal: 560)
                 TableColumn("Emotion") { $row in
-                    Text(row.emotion.rawValue).foregroundStyle(.secondary)
+                    HStack(spacing: 5) {
+                        EmotionGlyph(emotion: row.emotion, size: 16)
+                        Text(row.emotion.rawValue).foregroundStyle(.secondary)
+                    }
                 }
-                .width(80)
+                .width(min: 90, ideal: 104)
                 TableColumn("Source") { $row in
                     Text(row.source == .model ? "model" : "fallback").foregroundStyle(row.source == .model ? .secondary : Color.orange)
                 }
@@ -199,19 +202,23 @@ struct BakeView: View {
             HStack {
                 Text("\(approved.count) of \(model.rows.count) approved").foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
-                Button {
-                    addToFallbacks()
-                } label: { Label("Add to Fallback Lines", systemImage: "text.badge.plus") }
-                .disabled(approved.isEmpty)
-                .help("Append approved lines to each character's fallback lines")
-                Button {
-                    exporting = true
-                } label: { Label("Export Voiced Assets…", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.borderedProminent)
-                .disabled(approved.isEmpty || model.running)
+                GlassEffectContainer(spacing: 10) {
+                    HStack(spacing: 10) {
+                        Button {
+                            addToFallbacks()
+                        } label: { Label("Add to Fallback Lines", systemImage: "text.badge.plus") }
+                        .buttonStyle(.glass)
+                        .disabled(approved.isEmpty)
+                        .help("Append approved lines to each character's fallback lines")
+                        Button {
+                            exporting = true
+                        } label: { Label("Export Voiced Assets…", systemImage: "square.and.arrow.up") }
+                        .buttonStyle(.glassProminent)
+                        .disabled(approved.isEmpty || model.running)
+                    }
+                }
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
-            .background(.bar)
         }
     }
 
