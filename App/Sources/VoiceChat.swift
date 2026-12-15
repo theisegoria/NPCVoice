@@ -1,7 +1,7 @@
 import NPCKit
 import SwiftUI
 
-// MARK: - Contract the main session implements
+// MARK: - Voice chat state
 
 /// Turn-taking state of a spoken conversation.
 enum VoiceTurnState: String, CaseIterable, Sendable {
@@ -56,8 +56,7 @@ struct VoiceTranscriptEntry: Identifiable, Equatable, Sendable {
     var text: String
 }
 
-/// What the Voice Chat UI needs. The shell ships with `StubVoiceChatModel`; the main session
-/// provides the real implementation (NPCListen recognizer + dialogue engine + SpeechAudioEngine).
+/// Shared by the live playground and silent design previews.
 @MainActor protocol VoiceChatModel: AnyObject, Observable {
     /// Current turn state (idle → listening → thinking → speaking).
     var state: VoiceTurnState { get }
@@ -79,6 +78,7 @@ struct VoiceTranscriptEntry: Identifiable, Equatable, Sendable {
     var npcEmotion: Emotion { get }
     /// False for the stub, which the UI labels "Preview".
     var isLive: Bool { get }
+    var notice: String? { get }
     /// Listener reactions while the player speaks. Each access returns a new subscription.
     var reactions: AsyncStream<ListenerReaction> { get }
 
@@ -93,6 +93,7 @@ struct VoiceTranscriptEntry: Identifiable, Equatable, Sendable {
 /// listener reactions. Never opens the microphone and never plays audio.
 @MainActor @Observable
 final class StubVoiceChatModel: VoiceChatModel {
+    let notice: String? = nil
     private(set) var state: VoiceTurnState = .idle
     var isOpenMic = false {
         didSet {
@@ -237,7 +238,7 @@ final class StubVoiceChatModel: VoiceChatModel {
 
 // MARK: - Panel
 
-/// Voice chat shell: listening face with reactions, turn-state indicator, live transcript,
+/// Voice chat panel with listening face with reactions, turn-state indicator, live transcript,
 /// level meter and a floating glass control cluster (hold-to-talk, open mic, interrupt).
 struct VoiceChatPanel: View {
     let model: any VoiceChatModel
@@ -247,6 +248,9 @@ struct VoiceChatPanel: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: Space.l) {
+                    if let notice = model.notice {
+                        Text(notice).font(.callout).textSelection(.enabled)
+                    }
                     if !model.isLive {
                         Label("Preview — not connected to the microphone", systemImage: "eye")
                             .font(.caption)
@@ -442,7 +446,7 @@ struct VoiceControls: View {
     @FocusState private var talkFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var canInterrupt: Bool { model.state == .thinking || model.state == .speaking }
+    private var canInterrupt: Bool { model.state != .idle || model.isOpenMic || model.isHoldingToTalk }
 
     var body: some View {
         GlassEffectContainer(spacing: 18) {
@@ -463,6 +467,7 @@ struct VoiceControls: View {
                 .accessibilityValue(model.isOpenMic ? "On" : "Off")
 
                 holdToTalk
+                    .disabled(model.isOpenMic || model.state == .thinking || model.state == .speaking)
                     .glassEffectID("talk", in: glass)
 
                 if canInterrupt {

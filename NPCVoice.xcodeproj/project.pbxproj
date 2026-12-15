@@ -22,6 +22,7 @@
 		6ABB8A7564D641C71A5AD486 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C63B63747842D5A63CEED4 /* ContentView.swift */; };
 		6BB6875DC7C410DA9BF3EAEE /* BakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7725474710FB8F10947D826 /* BakeView.swift */; };
 		863B7D28853BD3234E2F84E4 /* ModelRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C3713B064DF3ED65C06E0E /* ModelRuntime.swift */; };
+		87549C94C0404551475E2203 /* VoiceInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A44ACCA9D96C396574AEA1 /* VoiceInputSession.swift */; };
 		8856A7BAEB6A335C91609890 /* NPCMLX in Frameworks */ = {isa = PBXBuildFile; productRef = 465CAA81329D06D183F516F1 /* NPCMLX */; };
 		8B4C4B408FF3FDCF0E577ED2 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A113A89FBC4FE16BD522BD3 /* Components.swift */; };
 		8D10F33C9B84FC61DBB44D3D /* NPCVoiceKit.h in Headers */ = {isa = PBXBuildFile; fileRef = A875FE390501D74CE97CE4A6 /* NPCVoiceKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -31,9 +32,11 @@
 		A2ACE8632C22C00943371CCD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 626DF559CF53292D4C6E3CA8 /* Assets.xcassets */; };
 		A3CE9E88A86E828AFBE92B12 /* SpeechAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C32FD6D0C89F85C3A38C11 /* SpeechAudioEngine.swift */; };
 		A45E792EA82C3459475FBBDF /* PlaygroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1FCC06DFA57966DB273CB2 /* PlaygroundView.swift */; };
+		A82DB3CE90D78801171F486D /* LiveVoiceChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7847D81E6312220560FD6EAC /* LiveVoiceChat.swift */; };
 		AF59677C8D0526EE669001D7 /* NPCSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = 81F3BCC2B1D7683834929B02 /* NPCSpeech */; };
 		B0495F5BF952CB8107F57200 /* VoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB108A00812E6214F19008B /* VoiceLabView.swift */; };
 		B0810B420E40F26A6993E34D /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6226E1F6D9E803F76CCDB867 /* Commands.swift */; };
+		C799FE9CA004B16D1D2B2964 /* NPCListen in Frameworks */ = {isa = PBXBuildFile; productRef = 1651EF286735A195C5F72322 /* NPCListen */; };
 		D8BFB33E51970E3E9DE51AA6 /* NPCSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = 54BBF83AB265BF06D3D44796 /* NPCSpeech */; };
 		E548380F6FE6813F3539B14C /* NPCMLX in Frameworks */ = {isa = PBXBuildFile; productRef = 316DED6F7EF5D5B9785E418F /* NPCMLX */; };
 		ED18F6B642031412A092D8B7 /* NPCVoiceRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1066DEDAF7D578C0ABA63E /* NPCVoiceRuntime.swift */; };
@@ -45,6 +48,7 @@
 		17190C738D3BA95F71C1752B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		185DDDD53DB3115D67BFB19C /* Editors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editors.swift; sourceTree = "<group>"; };
 		1ACE9E68C629DBE7CCB7B591 /* ProjectDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDocument.swift; sourceTree = "<group>"; };
+		29A44ACCA9D96C396574AEA1 /* VoiceInputSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputSession.swift; sourceTree = "<group>"; };
 		2A113A89FBC4FE16BD522BD3 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		393A59FFB5C2B86835E6A854 /* LevelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelViews.swift; sourceTree = "<group>"; };
 		3D9E5ED89CCC0042401C8DE5 /* VectorFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorFace.swift; sourceTree = "<group>"; };
@@ -56,6 +60,7 @@
 		6226E1F6D9E803F76CCDB867 /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
 		626DF559CF53292D4C6E3CA8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		758C364D0E927AF1B4172211 /* OnboardingAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingAndSettings.swift; sourceTree = "<group>"; };
+		7847D81E6312220560FD6EAC /* LiveVoiceChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveVoiceChat.swift; sourceTree = "<group>"; };
 		7F1066DEDAF7D578C0ABA63E /* NPCVoiceRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NPCVoiceRuntime.swift; sourceTree = "<group>"; };
 		7FAFC928C37CCED99A67F642 /* Illustrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Illustrations.swift; sourceTree = "<group>"; };
 		8C5CAC50A48D06D6E03948C0 /* VoiceChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChat.swift; sourceTree = "<group>"; };
@@ -91,6 +96,7 @@
 				1326F9769FE8C2AB5750BD06 /* NPCKit in Frameworks */,
 				E548380F6FE6813F3539B14C /* NPCMLX in Frameworks */,
 				AF59677C8D0526EE669001D7 /* NPCSpeech in Frameworks */,
+				C799FE9CA004B16D1D2B2964 /* NPCListen in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -193,6 +199,7 @@
 				185DDDD53DB3115D67BFB19C /* Editors.swift */,
 				7FAFC928C37CCED99A67F642 /* Illustrations.swift */,
 				393A59FFB5C2B86835E6A854 /* LevelViews.swift */,
+				7847D81E6312220560FD6EAC /* LiveVoiceChat.swift */,
 				F8C3713B064DF3ED65C06E0E /* ModelRuntime.swift */,
 				B18FAB07B0FAA9176C1EC00B /* NPCVoiceApp.swift */,
 				758C364D0E927AF1B4172211 /* OnboardingAndSettings.swift */,
@@ -204,6 +211,7 @@
 				17190C738D3BA95F71C1752B /* Theme.swift */,
 				3D9E5ED89CCC0042401C8DE5 /* VectorFace.swift */,
 				8C5CAC50A48D06D6E03948C0 /* VoiceChat.swift */,
+				29A44ACCA9D96C396574AEA1 /* VoiceInputSession.swift */,
 				DBB108A00812E6214F19008B /* VoiceLabView.swift */,
 			);
 			path = Sources;
@@ -276,6 +284,7 @@
 				0BB7F9C4AEB46D916F43764A /* NPCKit */,
 				316DED6F7EF5D5B9785E418F /* NPCMLX */,
 				81F3BCC2B1D7683834929B02 /* NPCSpeech */,
+				1651EF286735A195C5F72322 /* NPCListen */,
 			);
 			productName = NPCVoice;
 			productReference = 8F88694F4EB068BC3651F42D /* NPCVoice.app */;
@@ -366,6 +375,7 @@
 				5AD1565BBD8AE34D7AA32A5A /* Editors.swift in Sources */,
 				626C883D6FA093024B3E2984 /* Illustrations.swift in Sources */,
 				5D3F9BC5910CF0A763369E5A /* LevelViews.swift in Sources */,
+				A82DB3CE90D78801171F486D /* LiveVoiceChat.swift in Sources */,
 				863B7D28853BD3234E2F84E4 /* ModelRuntime.swift in Sources */,
 				4859D9E52D6C5FCBAD102668 /* NPCVoiceApp.swift in Sources */,
 				92A80541C308843A77E6EE15 /* OnboardingAndSettings.swift in Sources */,
@@ -377,6 +387,7 @@
 				20CE175D33255BF0D582CB69 /* Theme.swift in Sources */,
 				A130E8619E316D4BC64629B5 /* VectorFace.swift in Sources */,
 				49797684C1ADFD8989868B19 /* VoiceChat.swift in Sources */,
+				87549C94C0404551475E2203 /* VoiceInputSession.swift in Sources */,
 				B0495F5BF952CB8107F57200 /* VoiceLabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -396,6 +407,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/NPCVoice.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
@@ -607,6 +619,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/NPCVoice.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
@@ -668,6 +681,10 @@
 			productName = NPCKit;
 		};
 		1513D23C9D3C86C5E3230FBA /* NPCListen */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NPCListen;
+		};
+		1651EF286735A195C5F72322 /* NPCListen */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NPCListen;
 		};

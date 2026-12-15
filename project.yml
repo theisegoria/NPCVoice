@@ -32,6 +32,8 @@ targets:
         product: NPCMLX
       - package: NPCVoicePackage
         product: NPCSpeech
+      - package: NPCVoicePackage
+        product: NPCListen
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.npcvoice.NPCVoice
@@ -40,6 +42,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_ENTITLEMENTS: App/NPCVoice.entitlements
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: App/Info.plist
     info:

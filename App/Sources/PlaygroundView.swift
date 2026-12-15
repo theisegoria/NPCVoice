@@ -23,22 +23,25 @@ final class PlaygroundModel {
     var busy = false
     var autoSpeak = false
     let runtime = ModelRuntime()
-    /// Voice chat (shell). The main session swaps in the real NPCListen-backed model.
-    var voiceChat: any VoiceChatModel = StubVoiceChatModel()
+    let voiceChat = LiveVoiceChat()
 
     func turns(for id: String) -> [Turn] { transcripts[id] ?? [] }
 
-    func send(_ input: Turn.Kind, to character: CharacterProfile, in project: NPCProject) async {
+    @discardableResult
+    func send(_ input: Turn.Kind, to character: CharacterProfile, in project: NPCProject,
+              fromVoice: Bool = false) async -> Turn? {
+        guard !busy, !Task.isCancelled else { return nil }
         transcripts[character.id, default: []].append(Turn(kind: input))
         busy = true
         defer { busy = false }
         do {
             let engine = try await runtime.engine()
+            try Task.checkCancellation()
             var call: GameCall
             switch input {
             case .player(let line): call = GameCall(character: character.id, playerUtterance: line)
             case .event(let event): call = GameCall(character: character.id, trigger: event)
-            default: return
+            default: return nil
             }
             call.flags = state.flags.sorted()
             call.location = state.location
@@ -52,11 +55,16 @@ final class PlaygroundModel {
             let request = try ProjectHandle(project: project).request(for: call)
             let prompt = try? request.preparedPrompt()
             let result = try await engine.respond(to: request)
+            try Task.checkCancellation()
             let turn = Turn(kind: .npc(result, prompt))
             transcripts[character.id, default: []].append(turn)
-            if autoSpeak && result.status == .line { Task { await runtime.speak(result.line, id: turn.id) } }
+            if !fromVoice && autoSpeak && result.status == .line { Task { await runtime.speak(result.line, id: turn.id) } }
+            return turn
         } catch {
-            transcripts[character.id, default: []].append(Turn(kind: .error("\(error)")))
+            guard !Task.isCancelled else { return nil }
+            let turn = Turn(kind: .error("\(error)"))
+            transcripts[character.id, default: []].append(turn)
+            return turn
         }
     }
 
@@ -102,7 +110,15 @@ struct PlaygroundView: View {
                         Group {
                             switch sidePanel {
                             case .state: GameStatePanel(project: project, state: $model.state)
-                            case .voice: VoiceChatPanel(model: model.voiceChat, character: character)
+                            case .voice:
+                                VoiceChatPanel(model: model.voiceChat, character: character)
+                                    .onChange(of: character.id, initial: true) {
+                                        model.voiceChat.configure(model, character: character, project: project)
+                                    }
+                                    .onChange(of: project) {
+                                        model.voiceChat.configure(model, character: character, project: project)
+                                    }
+                                    .onDisappear { model.voiceChat.interrupt() }
                             }
                         }
                         .frame(width: sidePanel == .voice ? 330 : 290)
@@ -137,6 +153,7 @@ struct PlaygroundView: View {
                 }
                 .help("Speak each reply with the character's voice")
                 Button {
+                    model.voiceChat.interrupt()
                     if let id = character?.id { model.clear(id) }
                 } label: {
                     Label("Clear Conversation", systemImage: "trash")

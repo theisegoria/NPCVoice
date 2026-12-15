@@ -25,8 +25,10 @@ Source only; no binaries have been built or released from this state.
   never downloads speech assets: `npc_listener_prepare` reports when they are missing. The additions
   do not change `NPC_CORE_ABI_VERSION`.
 - **App.** Liquid Glass interface with vector illustrations, streamed playback on one
-  `AVAudioEngine` graph, level meters and a voice-chat shell. The app declares microphone and speech
-  recognition usage.
+  `AVAudioEngine` graph, level meters and Playground Voice Chat. Hold to talk or explicitly enable open mic for
+  English and Japanese characters. Voice Chat submits final turns to the selected dialogue
+  backend. Playback follows Speak Replies. A muted session leaves the microphone closed.
+  Synthetic checks cover cancellation and unavailable speech assets. Live capture remains unverified.
 - `tools/launch_app.sh` always mutes the app's audio.
 
 ## [0.1.0] — 2026-10-13

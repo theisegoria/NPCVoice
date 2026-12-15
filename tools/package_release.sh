@@ -33,7 +33,7 @@ mkdir -p "$app/Contents/Resources/Models"
 for m in qwen3.5-2b-4bit kokoro-82m-coreml misaki-en misaki-ja; do
   rsync -a --exclude .DS_Store --exclude fixtures --exclude .npcvoice-asset "third_party/models/$m" "$app/Contents/Resources/Models/"
 done
-sign "$app"
+sign --entitlements App/NPCVoice.entitlements "$app"
 codesign --verify --deep --strict "$app"
 
 print "== cli"
