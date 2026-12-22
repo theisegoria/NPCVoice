@@ -5,6 +5,8 @@ DerivedData/
 *.xcworkspace/xcuserdata/
 .swiftpm/
 .DS_Store
+__pycache__/
+*.pyc
 third_party/kokoro/.venv/
 dist/
 Integrations/Unreal/NPCVoice/Source/ThirdParty/

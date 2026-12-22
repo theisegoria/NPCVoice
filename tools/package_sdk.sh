@@ -3,11 +3,13 @@
 #   dist/NPCVoiceKit-<version>.xcframework.zip   the xcframework alone (SwiftPM binaryTarget)
 #   dist/NPCVoiceKit-<version>-sdk.zip           xcframework + CMake package config (C/C++)
 #   dist/Package.swift                           SwiftPM binaryTarget pointing at the first zip
+# Both zips have LICENSE, NOTICE and THIRD_PARTY_NOTICES.md at the top, beside the xcframework.
 # Model weights are separate assets (tools/package_models.sh).
 # The zip goes to the GitHub release "v<version>"; the manifest's URL is derived from the
 # origin remote (override with NPCVOICE_RELEASE_URL=<base URL>).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source tools/legal_files.sh
 version=$(awk -F'"' '/MARKETING_VERSION/ {print $2; exit}' project.yml)
 [[ -d dist/NPCVoiceKit.xcframework ]] || { print -u2 "run tools/build_xcframework.sh first"; exit 1; }
 zip=dist/NPCVoiceKit-$version.xcframework.zip
@@ -15,10 +17,13 @@ sdk=dist/NPCVoiceKit-$version-sdk.zip
 stage=$(mktemp -d)
 cp -R dist/NPCVoiceKit.xcframework "$stage/"
 cp cmake/NPCVoiceKitConfig.cmake cmake/NPCVoiceKitConfigVersion.cmake "$stage/"
+copy_legal "$stage"
 rm -f "$zip" "$sdk"
-(cd "$stage" && COPYFILE_DISABLE=1 zip -qry "$OLDPWD/$zip" NPCVoiceKit.xcframework \
-             && COPYFILE_DISABLE=1 zip -qry "$OLDPWD/$sdk" NPCVoiceKit.xcframework NPCVoiceKitConfig.cmake NPCVoiceKitConfigVersion.cmake)
+(cd "$stage" && COPYFILE_DISABLE=1 zip -qry "$OLDPWD/$zip" NPCVoiceKit.xcframework "${legal_files[@]}" \
+             && COPYFILE_DISABLE=1 zip -qry "$OLDPWD/$sdk" NPCVoiceKit.xcframework "${legal_files[@]}" NPCVoiceKitConfig.cmake NPCVoiceKitConfigVersion.cmake)
 rm -rf "${stage:?}"
+check_legal_zip "$zip"
+check_legal_zip "$sdk"
 checksum=$(swift package compute-checksum "$zip")
 
 base=${NPCVOICE_RELEASE_URL:-}
